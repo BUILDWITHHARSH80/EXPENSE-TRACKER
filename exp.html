@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Expense Tracker</title>
+  <script src="https://www.gstatic.com/charts/loader.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #a1c4fd, #c2e9fb);
+      margin: 0;
+      padding: 0;
+      color: #333;
+    }
+
+    header {
+      background-color: #2563eb;
+      color: white;
+      text-align: center;
+      padding: 20px;
+      font-size: 1.8rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 30px auto;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+      padding: 25px 30px;
+    }
+
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+    }
+
+    input, select, button {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+      flex: 1 1 150px;
+      transition: 0.3s;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 4px #93c5fd;
+    }
+
+    button {
+      background-color: #2563eb;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button:hover {
+      background-color: #1d4ed8;
+      transform: translateY(-1px);
+    }
+
+    h3 {
+      margin-top: 30px;
+      color: #1e3a8a;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td {
+      text-align: center;
+      padding: 10px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    th {
+      background: #eff6ff;
+      color: #1e40af;
+    }
+
+    tr:hover {
+      background-color: #f3f4f6;
+    }
+
+    .summary {
+      background-color: #eff6ff;
+      padding: 12px;
+      border-radius: 10px;
+      margin-top: 20px;
+      font-weight: 600;
+      color: #1e3a8a;
+      text-align: center;
+    }
+
+    #chart {
+      margin-top: 30px;
+    }
+
+    .delete-btn {
+      background: #ef4444;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .delete-btn:hover {
+      background: #dc2626;
+    }
+  </style>
+</head>
+<body>
+
+  <header>💰 Expense Tracker Dashboard</header>
+
+  <div class="container">
+    <form id="form">
+      <input type="text" id="desc" placeholder="Description" required>
+      <input type="number" id="amount" placeholder="Amount" required>
+      <select id="type">
+        <option value="Expense">Expense</option>
+        <option value="Income">Income</option>
+      </select>
+      <select id="category">
+        <option value="Food">Food</option>
+        <option value="Transport">Transport</option>
+        <option value="Shopping">Shopping</option>
+        <option value="Bills">Bills</option>
+        <option value="Other">Other</option>
+      </select>
+      <button type="submit">Add</button>
+    </form>
+
+    <h3>Transactions</h3>
+    <table id="table">
+      <tr>
+        <th>Date</th>
+        <th>Description</th>
+        <th>Amount</th>
+        <th>Type</th>
+        <th>Category</th>
+        <th>Action</th>
+      </tr>
+    </table>
+
+    <div class="summary" id="summary"></div>
+
+    <div id="chart" style="width: 100%; height: 400px;"></div>
+  </div>
+
+  <script>
+    google.charts.load('current', { packages: ['corechart'] });
+
+    let dataList = JSON.parse(localStorage.getItem('transactions')) || [];
+
+    document.getElementById('form').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      let desc = document.getElementById('desc').value;
+      let amount = parseFloat(document.getElementById('amount').value);
+      let type = document.getElementById('type').value;
+      let category = document.getElementById('category').value;
+      let date = new Date().toLocaleDateString();
+
+      dataList.push({ date, desc, amount, type, category });
+      localStorage.setItem('transactions', JSON.stringify(dataList));
+
+      document.getElementById('form').reset();
+      showData();
+      showSummary();
+      drawChart();
+    });
+
+    function showData() {
+      let table = document.getElementById('table');
+      table.innerHTML = `<tr>
+        <th>Date</th><th>Description</th><th>Amount</th><th>Type</th><th>Category</th><th>Action</th>
+      </tr>`;
+      dataList.forEach((d, i) => {
+        table.innerHTML += `<tr>
+          <td>${d.date}</td>
+          <td>${d.desc}</td>
+          <td style="color:${d.type === 'Income' ? 'green' : 'red'};">₹${d.amount}</td>
+          <td>${d.type}</td>
+          <td>${d.category}</td>
+          <td><button class="delete-btn" onclick="deleteItem(${i})">Delete</button></td>
+        </tr>`;
+      });
+    }
+
+    function showSummary() {
+      let income = 0, expense = 0;
+      dataList.forEach(d => {
+        if (d.type === 'Income') income += d.amount;
+        else expense += d.amount;
+      });
+      document.getElementById('summary').innerHTML =
+        ⁠ 💵 Total Income: ₹${income.toFixed(2)} &nbsp;&nbsp; 💸 Total Expense: ₹${expense.toFixed(2)} &nbsp;&nbsp; 💰 Balance: ₹${(income - expense).toFixed(2)} ⁠;
+    }
+
+    function drawChart() {
+      google.charts.setOnLoadCallback(function() {
+        let categoryTotals = {};
+        dataList.forEach(d => {
+          if (d.type === 'Expense') {
+            categoryTotals[d.category] = (categoryTotals[d.category] || 0) + d.amount;
+          }
+        });
+
+        let chartData = [['Category', 'Amount']];
+        for (let cat in categoryTotals) {
+          chartData.push([cat, categoryTotals[cat]]);
+        }
+
+        let data = google.visualization.arrayToDataTable(chartData);
+        let options = {
+          title: 'Expenses by Category',
+          pieHole: 0.4,
+          colors: ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#a855f7']
+        };
+        let chart = new google.visualization.PieChart(document.getElementById('chart'));
+        chart.draw(data, options);
+      });
+    }
+
+    function deleteItem(index) {
+      if (confirm("Delete this entry?")) {
+        dataList.splice(index, 1);
+        localStorage.setItem('transactions', JSON.stringify(dataList));
+        showData();
+        showSummary();
+        drawChart();
+      }
+    }
+
+    // Load existing data when page opens
+    showData();
+    showSummary();
+    drawChart();
+  </script>
+
+</body>
+</html>
